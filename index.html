@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart AI Todo List</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        :root {
+            --primary: #4361ee;
+            --secondary: #3a0ca3;
+            --accent: #f72585;
+            --light: #f8f9fa;
+            --dark: #212529;
+            --success: #4cc9f0;
+            --warning: #ff9e00;
+            --danger: #ef476f;
+            --transition: all 0.3s ease;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: var(--light);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            background: linear-gradient(45deg, #ff9a9e, #fad0c4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .task-input {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.15);
+            color: white;
+            font-size: 1rem;
+        }
+
+        .task-input:focus {
+            outline: none;
+            background: rgba(255, 255, 255, 0.25);
+            box-shadow: 0 0 0 2px var(--accent);
+        }
+
+        .task-input::placeholder {
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .btn {
+            padding: 15px 25px;
+            border: none;
+            border-radius: 10px;
+            background: var(--accent);
+            color: white;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            border: 2px solid var(--accent);
+        }
+
+        .category-filters {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .category-filter {
+            padding: 8px 16px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            cursor: pointer;
+            transition: var(--transition);
+            border: 1px solid transparent;
+        }
+
+        .category-filter.active {
+            background: var(--accent);
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+
+        .category-filter:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .todo-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .todo-item {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            transition: var(--transition);
+            border-left: 4px solid var(--primary);
+        }
+
+        .todo-item:hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: translateX(5px);
+        }
+
+        .todo-item.completed {
+            opacity: 0.6;
+            text-decoration: line-through;
+        }
+
+        .todo-checkbox {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .todo-checkbox.checked {
+            background: var(--success);
+            border-color: var(--success);
+        }
+
+        .todo-checkbox.checked::after {
+            content: '✓';
+            color: white;
+            font-size: 12px;
+        }
+
+        .todo-content {
+            flex: 1;
+        }
+
+        .todo-category {
+            padding: 4px 12px;
+            border-radius: 15px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .todo-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .action-btn {
+            background: none;
+            border: none;
+            color: rgba(255, 255, 255, 0.7);
+            cursor: pointer;
+            padding: 5px;
+            border-radius: 5px;
+            transition: var(--transition);
+        }
+
+        .action-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+
+        .color-palette {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+            margin: 20px 0;
+        }
+
+        .color-box {
+            height: 60px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .color-box:hover {
+            transform: scale(1.05);
+        }
+
+        .css-output {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 15px;
+            border-radius: 8px;
+            font-family: monospace;
+            white-space: pre-wrap;
+            max-height: 150px;
+            overflow-y: auto;
+            margin-bottom: 15px;
+            font-size: 0.9rem;
+        }
+
+        .category-colors {
+            display: flex;
+            gap: 10px;
+            margin: 15px 0;
+            flex-wrap: wrap;
+        }
+
+        .category-color {
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .category-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            opacity: 0.7;
+        }
+
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 15px;
+            opacity: 0.5;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Todo List Section -->
+        <div class="card">
+            <header>
+                <h1>Smart AI Todo List</h1>
+                <p class="subtitle">AI-powered task management with automatic categorization</p>
+            </header>
+
+            <div class="input-group">
+                <input type="text" class="task-input" id="taskInput" placeholder="Enter a task (e.g., 'Buy groceries', 'Finish report')">
+                <button class="btn" id="addTaskBtn">Add Task</button>
+            </div>
+
+            <div class="category-filters" id="categoryFilters">
+                <div class="category-filter active" data-category="all">All Tasks</div>
+                <!-- Category filters will be generated here -->
+            </div>
+
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="stat-number" id="totalTasks">0</div>
+                    <div class="stat-label">Total Tasks</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="completedTasks">0</div>
+                    <div class="stat-label">Completed</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="pendingTasks">0</div>
+                    <div class="stat-label">Pending</div>
+                </div>
+            </div>
+
+            <div class="todo-list" id="todoList">
+                <div class="empty-state">
+                    <i>📝</i>
+                    <p>No tasks yet. Add your first task above!</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Color Palette Section -->
+        <div class="card">
+            <header>
+                <h1>AI Color Palette</h1>
+                <p class="subtitle">Smart color schemes based on your tasks</p>
+            </header>
+
+            <div class="category-colors" id="categoryColors">
+                <!-- Category colors will be generated here -->
+            </div>
+
+            <h3>Current Theme Palette</h3>
+            <div class="color-palette" id="colorPalette">
+                <!-- Color boxes will be generated here -->
+            </div>
+
+            <h3>CSS Variables</h3>
+            <div class="css-output" id="cssOutput">
+/* Your CSS will appear here */
+:root {
+  --primary: #4361ee;
+  --secondary: #3a0ca3;
+  --accent: #f72585;
+  --light: #f8f9fa;
+  --dark: #212529;
+}
+            </div>
+
+            <button class="btn" id="generatePaletteBtn">Generate New Palette</button>
+            <button class="btn btn-secondary" id="copyCssBtn">Copy CSS</button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // DOM Elements
+            const taskInput = document.getElementById('taskInput');
+            const addTaskBtn = document.getElementById('addTaskBtn');
+            const todoList = document.getElementById('todoList');
+            const categoryFilters = document.getElementById('categoryFilters');
+            const categoryColors = document.getElementById('categoryColors');
+            const colorPalette = document.getElementById('colorPalette');
+            const cssOutput = document.getElementById('cssOutput');
+            const generatePaletteBtn = document.getElementById('generatePaletteBtn');
+            const copyCssBtn = document.getElementById('copyCssBtn');
+            const totalTasksEl = document.getElementById('totalTasks');
+            const completedTasksEl = document.getElementById('completedTasks');
+            const pendingTasksEl = document.getElementById('pendingTasks');
+
+            // Data
+            let tasks = JSON.parse(localStorage.getItem('smartTodoTasks')) || [];
+            let currentFilter = 'all';
+            let currentTheme = 'default';
+
+            // AI Category Detection
+            const categoryKeywords = {
+                'work': ['meeting', 'report', 'project', 'deadline', 'presentation', 'email', 'client', 'office'],
+                'personal': ['grocery', 'shopping', 'family', 'home', 'clean', 'laundry', 'cook', 'meal'],
+                'health': ['exercise', 'gym', 'yoga', 'doctor', 'appointment', 'medication', 'fitness', 'diet'],
+                'education': ['study', 'learn', 'course', 'read', 'homework', 'research', 'book', 'class'],
+                'finance': ['bill', 'budget', 'tax', 'payment', 'invoice', 'bank', 'money', 'investment'],
+                'social': ['party', 'event', 'friend', 'dinner', 'birthday', 'celebration', 'meetup'],
+                'travel': ['flight', 'hotel', 'vacation', 'trip', 'booking', 'packing', 'itinerary'],
+                'urgent': ['urgent', 'asap', 'important', 'critical', 'emergency', 'immediately']
+            };
+
+            const categoryColorsMap = {
+                'work': '#4361ee',
+                'personal': '#4cc9f0',
+                'health': '#06d6a0',
+                'education': '#ffd166',
+                'finance': '#ef476f',
+                'social': '#7209b7',
+                'travel': '#f77f00',
+                'urgent': '#e63946',
+                'default': '#6c757d'
+            };
+
+            // Theme Palettes
+            const themePalettes = {
+                'default': ['#4361ee', '#3a0ca3', '#f72585', '#4cc9f0', '#06d6a0'],
+                'ocean': ['#1a5f7a', '#1597bb', '#57c4d8', '#a2d2df', '#d4f0f0'],
+                'forest': ['#2d5016', '#4a7c59', '#6ba368', '#8dc97e', '#b6e2a1'],
+                'sunset': ['#ff6b6b', '#ff9e75', '#ffd166', '#9ee6cf', '#6aebc8'],
+                'berry': ['#7209b7', '#b5179e', '#f72585', '#480ca8', '#3a0ca3']
+            };
+
+            // Initialize
+            init();
+
+            // Event Listeners
+            addTaskBtn.addEventListener('click', addTask);
+            taskInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') addTask();
+            });
+            generatePaletteBtn.addEventListener('click', generateNewPalette);
+            copyCssBtn.addEventListener('click', copyCSSToClipboard);
+
+            // Functions
+            function init() {
+                renderTasks();
+                updateStats();
+                renderCategoryFilters();
+                renderCategoryColors();
+                applyTheme(currentTheme);
+            }
+
+            function addTask() {
+                const taskText = taskInput.value.trim();
+                if (!taskText) return;
+
+                const category = detectCategory(taskText);
+                const task = {
+                    id: Date.now(),
+                    text: taskText,
+                    category: category,
+                    completed: false,
+                    createdAt: new Date().toISOString()
+                };
+
+                tasks.push(task);
+                saveTasks();
+                renderTasks();
+                updateStats();
+                renderCategoryColors();
+                taskInput.value = '';
+                taskInput.focus();
+            }
+
+            function detectCategory(taskText) {
+                const text = taskText.toLowerCase();
+                
+                for (const [category, keywords] of Object.entries(categoryKeywords)) {
+                    if (keywords.some(keyword => text.includes(keyword))) {
+                        return category;
+                    }
+                }
+
+                // Check for urgency
+                if (text.includes('urgent') || text.includes('asap') || text.includes('important')) {
+                    return 'urgent';
+                }
+
+                return 'personal'; // Default category
+            }
+
+            function toggleTaskCompletion(taskId) {
+                const task = tasks.find(t => t.id === taskId);
+                if (task) {
+                    task.completed = !task.completed;
+                    saveTasks();
+                    renderTasks();
+                    updateStats();
+                }
+            }
+
+            function deleteTask(taskId) {
+                tasks = tasks.filter(t => t.id !== taskId);
+                saveTasks();
+                renderTasks();
+                updateStats();
+                renderCategoryColors();
+            }
+
+            function setFilter(category) {
+                currentFilter = category;
+                document.querySelectorAll('.category-filter').forEach(filter => {
+                    filter.classList.toggle('active', filter.dataset.category === category);
+                });
+                renderTasks();
+            }
+
+            function renderTasks() {
+                const filteredTasks = currentFilter === 'all' 
+                    ? tasks 
+                    : tasks.filter(task => task.category === currentFilter);
+
+                if (filteredTasks.length === 0) {
+                    todoList.innerHTML = `
+                        <div class="empty-state">
+                            <i>📝</i>
+                            <p>No ${currentFilter === 'all' ? '' : currentFilter} tasks found.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                todoList.innerHTML = filteredTasks.map(task => `
+                    <div class="todo-item ${task.completed ? 'completed' : ''}" data-category="${task.category}">
+                        <div class="todo-checkbox ${task.completed ? 'checked' : ''}" 
+                             onclick="toggleTaskCompletion(${task.id})"></div>
+                        <div class="todo-content">
+                            ${task.text}
+                        </div>
+                        <div class="todo-category" style="background: ${categoryColorsMap[task.category]}22; color: ${categoryColorsMap[task.category]}">
+                            ${task.category}
+                        </div>
+                        <div class="todo-actions">
+                            <button class="action-btn" onclick="deleteTask(${task.id})" title="Delete">🗑️</button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            function renderCategoryFilters() {
+                const categories = ['all', ...new Set(tasks.map(task => task.category))];
+                categoryFilters.innerHTML = categories.map(category => `
+                    <div class="category-filter ${category === 'all' ? 'active' : ''}" 
+                         data-category="${category}"
+                         onclick="setFilter('${category}')">
+                        ${category.charAt(0).toUpperCase() + category.slice(1)}
+                    </div>
+                `).join('');
+            }
+
+            function renderCategoryColors() {
+                const categoryCounts = {};
+                tasks.forEach(task => {
+                    categoryCounts[task.category] = (categoryCounts[task.category] || 0) + 1;
+                });
+
+                categoryColors.innerHTML = Object.entries(categoryCounts).map(([category, count]) => `
+                    <div class="category-color" style="background: ${categoryColorsMap[category]}22; color: ${categoryColorsMap[category]}">
+                        <div class="category-dot" style="background: ${categoryColorsMap[category]}"></div>
+                        ${category.charAt(0).toUpperCase() + category.slice(1)} (${count})
+                    </div>
+                `).join('');
+            }
+
+            function updateStats() {
+                const total = tasks.length;
+                const completed = tasks.filter(task => task.completed).length;
+                const pending = total - completed;
+
+                totalTasksEl.textContent = total;
+                completedTasksEl.textContent = completed;
+                pendingTasksEl.textContent = pending;
+            }
+
+            function generateNewPalette() {
+                const themes = Object.keys(themePalettes);
+                const randomTheme = themes[Math.floor(Math.random() * themes.length)];
+                currentTheme = randomTheme;
+                applyTheme(randomTheme);
+            }
+
+            function applyTheme(theme) {
+                const colors = themePalettes[theme];
+                
+                // Update color palette display
+                colorPalette.innerHTML = colors.map(color => `
+                    <div class="color-box" style="background: ${color}" onclick="copyToClipboard('${color}')">
+                        ${color}
+                    </div>
+                `).join('');
+
+                // Update CSS output
+                const css = `:root {
+  /* ${theme.charAt(0).toUpperCase() + theme.slice(1)} Theme */
+  --primary: ${colors[0]};
+  --secondary: ${colors[1]};
+  --accent: ${colors[2]};
+  --light: ${colors[3]};
+  --dark: ${colors[4]};
+}
+
+/* Usage in your project */
+.container {
+  background: var(--light);
+  color: var(--dark);
+}
+
+.button {
+  background: var(--accent);
+  color: white;
+}
+
+.header {
+  background: var(--primary);
+  color: white;
+}`;
+
+                cssOutput.textContent = css;
+
+                // Apply theme to the page
+                document.documentElement.style.setProperty('--primary', colors[0]);
+                document.documentElement.style.setProperty('--secondary', colors[1]);
+                document.documentElement.style.setProperty('--accent', colors[2]);
+            }
+
+            function copyCSSToClipboard() {
+                const cssText = cssOutput.textContent;
+                navigator.clipboard.writeText(cssText).then(() => {
+                    const originalText = copyCssBtn.textContent;
+                    copyCssBtn.textContent = 'Copied!';
+                    setTimeout(() => {
+                        copyCssBtn.textContent = originalText;
+                    }, 2000);
+                });
+            }
+
+            function copyToClipboard(text) {
+                navigator.clipboard.writeText(text).then(() => {
+                    // Visual feedback could be added here
+                });
+            }
+
+            function saveTasks() {
+                localStorage.setItem('smartTodoTasks', JSON.stringify(tasks));
+            }
+
+            // Make functions available globally for onclick handlers
+            window.toggleTaskCompletion = toggleTaskCompletion;
+            window.deleteTask = deleteTask;
+            window.setFilter = setFilter;
+            window.copyToClipboard = copyToClipboard;
+        });
+    </script>
+</body>
+</html>
